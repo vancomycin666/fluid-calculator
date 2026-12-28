@@ -128,11 +128,9 @@ legend{font-weight:700;font-size:15px;color:var(--pri);margin-bottom:6px;padding
         <label class="f">血鈉 Na（mEq/L）<input id="na" type="number" inputmode="decimal" placeholder="未知"></label>
         <label class="f">血鉀 K（mEq/L）<input id="k" type="number" inputmode="decimal" step="0.1" placeholder="未知"></label>
       </div>
-      <div class="row2">
-        <label class="f">鈉異常病程
-          <select id="nac"><option value="chronic">慢性（&gt;24–48 小時或不明）</option><option value="acute">急性（&lt;24 小時）</option></select></label>
-        <label class="f">KCl 濃度（mEq/mL）<input id="kc" type="number" inputmode="decimal" step="0.1" value="2"></label>
-      </div>
+      <label class="f">鈉異常病程
+        <select id="nac"><option value="chronic">慢性（&gt;24–48 小時或不明）</option><option value="acute">急性（&lt;24 小時）</option></select></label>
+      <p class="hint">補鉀以 500 mL 點滴、KCl 2 mEq/mL 計算。</p>
       <div class="row2">
         <label class="f">針筒幫浦速率（mL/hr）<input id="skr" type="number" inputmode="decimal" min="0.1" step="0.1" value="1"></label>
         <label class="f">一管要跑（小時）<input id="skh" type="number" inputmode="decimal" min="1" value="24"></label>
@@ -281,7 +279,7 @@ function calcMain(){
   const sn=dog?'犬':'貓';
   const hypo=$('hypo').checked,cold=$('cold').checked,dh=+$('dh').value,hrs=+$('hrs').value;
   const loss=num('loss')||0,mf=$('mf').value,mx=+$('mx').value,ped=$('ped').checked;
-  const na=num('na'),k=num('k'),kc=num('kc')||2,nac=$('nac').value,neuro=$('neuro').checked;
+  const na=num('na'),k=num('k'),kc=2,nac=$('nac').value,neuro=$('neuro').checked;
   const heart=$('heart').checked,oligo=$('oligo').checked,uo=num('uo')||0;
   $('uow').hidden=!oligo;
 
@@ -350,12 +348,12 @@ function calcMain(){
       const conc=(rt)=>{const lo=r.lo*wt*1000/rt,hi=Math.min(r.hi*wt*1000/rt,0.5*wt*1000/rt);return{lo,hi}};
       const now=conc(T),later=conc(T2);
       const rg=(c,d=0)=>c.lo.toFixed(1)===c.hi.toFixed(1)?f(c.lo,d):f(c.lo,d)+'–'+f(c.hi,d);
-      const ml=c=>({lo:c.lo/kc,hi:c.hi/kc});
+      const kb=500,bq=c=>({lo:c.lo*kb/1000,hi:c.hi*kb/1000}),ml=c=>({lo:c.lo*kb/1000/kc,hi:c.hi*kb/1000/kc});
       const cHiR=Math.max(now.hi,dh&&T2>0&&T2<T?later.hi:0);
       h+=`<div class="card"><h3>補鉀（血鉀 ${k} mEq/L）</h3>
       <p>AAHA 建議劑量 <span class="num">${r.lo===r.hi?r.lo:r.lo+'–'+r.hi} mEq/kg/hr</span> = <span class="num">${f(r.lo*wt,2)}${r.lo===r.hi?'':'–'+f(r.hi*wt,2)} mEq/hr</span>。</p>
-      <p>${dh&&T2<T?'現在這袋（':'以目前速率（'}${f(T,1)} mL/hr）：每 1 L 輸液加 <span class="num">${rg(now)} mEq</span> KCl（${kc} mEq/mL → <span class="num">${rg(ml(now),1)} mL</span>）。</p>
-      ${dh&&T2>0&&T2<T?`<p>補水完成後速率降為 ${f(T2,1)} mL/hr，換新袋時改為每 1 L 加 <span class="num">${rg(later)} mEq</span>（<span class="num">${rg(ml(later),1)} mL</span>）。<b>不要沿用舊袋濃度改速率，</b>任何速率改變都要重新計算。</p>`:''}
+      <p>${dh&&T2<T?'現在這袋（':'以目前速率（'}${f(T,1)} mL/hr）：<b>${kb} mL 點滴加 KCl <span class="num" style="color:var(--acc);font-size:18px">${rg(ml(now),1)} mL</span></b>（${rg(bq(now),1)} mEq；濃度 ${rg(now)} mEq/L；KCl ${kc} mEq/mL）。先從袋中抽出等量輸液再加入，並倒置混勻。</p>
+      ${dh&&T2>0&&T2<T?`<p>補水完成後速率降為 ${f(T2,1)} mL/hr，換新袋時改為 ${kb} mL 點滴加 KCl <span class="num">${rg(ml(later),1)} mL</span>（${rg(bq(later),1)} mEq；濃度 ${rg(later)} mEq/L）。<b>不要沿用舊袋濃度改速率，</b>任何速率改變都要重新計算。</p>`:''}
       ${(()=>{let sr=num('skr')||0;const sh=num('skh')||0;if(!(sr>0&&sh>0))return '<p class="bad">請輸入針筒幫浦速率與時間。</p>';
         const need=r.hi*wt*sh/kc;let note='';
         if(need>sr*sh){const nr=Math.ceil(need/sh*2)/2;note=`<p class="bad">以 ${f(sr,1)} mL/hr 跑 ${f(sh)} 小時，總量 ${f(sr*sh,1)} mL 裝不下所需的 KCl（${f(need,1)} mL）。已改用最低可行速率 ${f(nr,1)} mL/hr 計算；若要維持 ${f(sr,1)} mL/hr，請縮短時間至 ${f(sr*sh/(r.hi*wt/kc),1)} 小時以內。</p>`;sr=nr}
@@ -367,7 +365,7 @@ function calcMain(){
         <table class="mini"><tr><th>劑量</th><th style="text-align:right">KCl 總量 (mEq)</th><th style="text-align:right">抽 KCl (mL)</th><th style="text-align:right">加 0.9% NaCl (mL)</th><th style="text-align:right">濃度 (mEq/mL)</th></tr>${[...new Set([r.lo,r.hi])].map(row).join('')}</table>
         ${cmax>1?'<p class="bad">針筒濃度偏高：主點滴必須持續運轉，在 Y 型接頭處稀釋，以免刺激周邊靜脈；可考慮提高針筒速率以降低濃度。</p>':''}
         <p style="font-size:14px;color:var(--mut)">KCl ${kc} mEq/mL。從靠近導管的 Y 型接頭接入；針筒清楚標示 KCl；複查血鉀後依結果調整劑量。</p></div>`})()}
-      <p style="color:var(--mut);font-size:14px">參考：AAHA 表（以 60 mL/kg/天計）${r.aaha} mEq/L；手冊表 ${r.hb} mEq/L。</p>
+      <p style="color:var(--mut);font-size:14px">參考：AAHA 表（以 60 mL/kg/天計）${r.aaha} mEq/L；手冊表 ${r.hb} mEq/L（${kb} mL 點滴約加 ${typeof r.aaha==='number'?f(r.aaha*kb/1000/kc,1):r.aaha.split('–').map(x=>f(x*kb/1000/kc,1)).join('–')} mL／${f(r.hb*kb/1000/kc,1)} mL）。</p>
       ${cHiR>80?'<div class="warn">濃度偏高：建議以針筒幫浦另行 KCl CRI，並使用輸液幫浦防止意外過量。</div>':''}
       <div class="warn">補鉀上限 0.5 mEq/kg/hr。切勿推注含 KCl 的輸液；加藥後倒置輸液袋充分混勻。補鉀後仍持續低血鉀，檢查血鎂。</div></div>`;
     }
