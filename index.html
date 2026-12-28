@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>犬貓輸液計算器</title>
-<meta name="claude:search" content="犬貓輸液治療計算器，輸入物種、體重、脫水程度與血鈉血鉀，即時算出復甦推注量、補水與維持速率（mL/hr）、滴速與補鉀濃度。另有麻醉輸液、皮下輸液與低血糖葡萄糖分頁。白底深青綠色的臨床工具介面，類似獸醫用輸液幫浦設定速算表。">
+<meta name="claude:search" content="犬貓輸液治療計算器，輸入物種、體重、脫水程度與血鈉血鉀，即時算出復甦推注量、補水與維持速率（mL/hr）、滴速與補鉀濃度。另有高血鉀急救用藥、麻醉輸液、皮下輸液與低血糖葡萄糖分頁。白底深青綠色的臨床工具介面，類似獸醫用輸液幫浦設定速算表。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -17,8 +17,11 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFan
 .n{font-family:Inter,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
 input,select,button{font:inherit;font-size:16px;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:6.5em!important}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
@@ -60,6 +63,7 @@ nav button[aria-selected=true]{color:#fff;font-weight:700;border-bottom-color:va
 </header>
 <nav role="tablist">
   <button role="tab" data-t="main" aria-selected="true">住院輸液</button>
+  <button role="tab" data-t="hk" aria-selected="false">高血鉀</button>
   <button role="tab" data-t="an" aria-selected="false">麻醉中</button>
   <button role="tab" data-t="sc" aria-selected="false">皮下輸液</button>
   <button role="tab" data-t="glu" aria-selected="false">低血糖・葡萄糖</button>
@@ -103,7 +107,7 @@ legend{font-weight:700;font-size:15px;color:var(--pri);margin-bottom:6px;padding
         </select></label>
       <div class="row2">
         <label class="f">補水時間
-          <select id="hrs"><option value="12">12 小時</option><option value="18">18 小時</option><option value="24" selected>24 小時</option></select></label>
+          <select id="hrs"><option value="12">12 小時</option><option value="18">18 小時</option><option value="24" selected>24 小時</option><option value="36">36 小時</option><option value="48">48 小時</option></select></label>
         <label class="f">持續流失（mL/天）
           <input id="loss" type="number" inputmode="decimal" min="0" value="0"></label>
       </div>
@@ -121,7 +125,7 @@ legend{font-weight:700;font-size:15px;color:var(--pri);margin-bottom:6px;padding
           <select id="mx"><option value="1">1×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label>
         <label class="ck" style="margin-top:18px"><input type="checkbox" id="ped"> 幼齡</label>
       </div>
-      <p class="hint">心臟病：每日維持量的 0.5–1×。幼齡：犬 ×3、貓 ×2.5。</p>
+      <p class="hint">勾選心臟病時自動改為 0.5×、補水 36 小時（可再調整）。幼齡：犬 ×3、貓 ×2.5。</p>
     </fieldset>
     <fieldset><legend>4．血液檢驗（選填）</legend>
       <div class="row2">
@@ -176,6 +180,23 @@ table.mini td.r{text-align:right;font-family:Inter,sans-serif}
 .btn{background:var(--pri);color:#fff;border:0;border-radius:8px;min-height:44px;padding:0 18px;cursor:pointer;font-weight:700}
 .copy span{font-size:14px;color:var(--mut)}
 </style>
+
+<!-- ===== HYPERKALEMIA ===== -->
+<section class="tab" id="t_hk" hidden>
+<div class="grid">
+  <form onsubmit="return false">
+    <fieldset><legend>病患狀況</legend>
+      <label class="f">血鉀 K（mmol/L）<input id="hk" type="number" inputmode="decimal" step="0.1" placeholder="例如 7.6"></label>
+      <label class="ck"><input type="checkbox" id="hkecg"> 心電圖異常（心搏過緩、P 波變小或消失、T 波高尖、QRS 變寬）</label>
+      <label class="ck"><input type="checkbox" id="hkdef"> 有脫水或低血容量</label>
+      <label class="ck"><input type="checkbox" id="hkadd"> 疑似腎上腺皮質功能低下（Addison's）</label>
+      <label class="ck"><input type="checkbox" id="hkuo"> 疑似尿道阻塞</label>
+    </fieldset>
+    <p class="hint">體重與物種沿用上方設定。藥物體積以 10% 葡萄糖酸鈣、50% 葡萄糖、8.4% 碳酸氫鈉（1 mEq/mL）、terbutaline 0.5 mg/mL、regular insulin 100 U/mL 計算，請確認院內規格。</p>
+  </form>
+  <div id="res_hk" aria-live="polite"></div>
+</div>
+</section>
 
 <!-- ===== ANESTHESIA ===== -->
 <section class="tab" id="t_an" hidden>
@@ -234,7 +255,7 @@ footer p{margin:4px 0}
 </style>
 <footer>
   <p>本計算器為臨床決策輔助工具，所有數值須依病患實際狀況、即時監測結果與獸醫師判斷調整。輸液期間請持續監測心跳、CRT、血壓、呼吸速率、體重（體重較基準增加 &gt;10% 須警覺輸液過量）、尿量與電解質。</p>
-  <p>來源：Pardo M, et al. 2024 AAHA Fluid Therapy Guidelines for Dogs and Cats. <i>JAAHA</i> 2024;60:131–163；Mazzaferro EM. <i>Small Animal Fluid, Electrolyte and Acid-base Disorders: A Color Handbook</i>. Manson, 2013。兩者不一致時以 AAHA 2024 為預設，另列手冊數值供參考。</p>
+  <p>來源：Pardo M, et al. 2024 AAHA Fluid Therapy Guidelines for Dogs and Cats. <i>JAAHA</i> 2024;60:131–163；Mazzaferro EM. <i>Small Animal Fluid, Electrolyte and Acid-base Disorders: A Color Handbook</i>. Manson, 2013；Evaluation and Management of the Hyperkalemic Patient. <i>Today's Veterinary Practice</i>（高血鉀分頁）。AAHA 與手冊不一致時以 AAHA 2024 為預設，另列手冊數值供參考。</p>
 </footer>
 </main>
 
@@ -277,7 +298,7 @@ function calcMain(){
   const R=$('res');
   if(!(wt>0)){R.innerHTML='<div class="hero"><p>請先輸入體重。</p></div>';return}
   const sn=dog?'犬':'貓';
-  const hypo=$('hypo').checked,cold=$('cold').checked,dh=+$('dh').value,hrs=+$('hrs').value;
+  const hypo=$('hypo').checked,cold=$('cold').checked,dh=+$('dh').value,hrs0=+$('hrs').value,heart0=$('heart').checked,hrs=heart0?Math.max(hrs0,24):hrs0;
   const loss=num('loss')||0,mf=$('mf').value,mx=+$('mx').value,ped=$('ped').checked;
   const na=num('na'),k=num('k'),kc=2,nac=$('nac').value,neuro=$('neuro').checked;
   const heart=$('heart').checked,oligo=$('oligo').checked,uo=num('uo')||0;
@@ -306,16 +327,18 @@ function calcMain(){
 
   /* step 1 resuscitation */
   if(hypo){
-    const lo=dog?15:5,hi=dog?20:10,qs=dog?22.5:11;
+    const lo=heart?(dog?5:2.5):(dog?15:5),hi=heart?(dog?10:5):(dog?20:10),qs=dog?22.5:11;
     let fl='緩衝等張晶體液（LRS、Plasma-Lyte A、Normosol-R）';
     if(na!==null&&na<loNa)fl=`鈉濃度與病患目前血鈉（${na}）相近的晶體液；若無市售品，可在等張晶體液中加滅菌注射用水調配，僅用於推注`;
     h+=`<div class="card"><h3>步驟 1　復甦推注<span class="tag">先做</span></h3>
+    ${heart?`<div class="warn"><b>先排除心因性休克。</b>四肢冰冷、黏膜蒼白、CRT 延長、低體溫也可能是心臟造成的；心因性休克給輸液會使肺水腫惡化，應改用正性肌力藥等治療。確定是低血容量才推注。</div>
+    <p style="font-size:14px;color:var(--mut)">心臟病：推注量減為一般的一半（${sn} ${lo}–${hi} mL/kg），每次給完即評估呼吸速率、肺音與灌流。此為依指引原則所做的保守設定，原文無明確數字。</p>`:''}
     <p><span class="num">${lo}–${hi} mL/kg</span> = <span class="num">${f(lo*wt)}–${f(hi*wt)} mL</span>，於 15–30 分鐘內給予。</p>
     <p>15 分鐘給完：幫浦設 <span class="num">${f(lo*wt*4)}–${f(hi*wt*4)} mL/hr</span>；30 分鐘：<span class="num">${f(lo*wt*2)}–${f(hi*wt*2)} mL/hr</span>。</p>
     <p>輸液：${fl}。</p>
     <ul><li>每次推注結束評估心跳、CRT、血壓、精神狀態；未恢復可重複相同或較小量推注。</li>
     <li>大型犬若超過幫浦上限（約 1–2 L/hr），改用加壓袋。</li>
-    ${cold||!dog?`<li>${!dog?'貓休克常見心搏過緩、低體溫、低血壓，較易輸液過量：':''}以每次 <span class="num">5 mL/kg（${f(5*wt)} mL）</span>小量推注，並同時主動保溫。</li>`:''}
+    ${(cold||!dog)&&!heart?`<li>${!dog?'貓休克常見心搏過緩、低體溫、低血壓，較易輸液過量：':''}以每次 <span class="num">5 mL/kg（${f(5*wt)} mL）</span>小量推注，並同時主動保溫。</li>`:''}
     <li>手冊另一做法：1/4 休克量（${sn} ${qs} mL/kg ≈ <span class="num">${f(qs*wt)} mL</span>）盡快給予後再評估。</li>
     <li>反應差可能為血管擴張性休克，考慮升壓劑；切勿以含 KCl 的輸液推注。</li></ul></div>`;
   }
@@ -333,7 +356,7 @@ function calcMain(){
 
   /* rate details */
   h+=`<div class="card"><h3>步驟 ${hypo?3:2}　速率計算</h3><ul>
-  ${dh?`<li>脫水缺失：${wt} kg × ${dh}% = <span class="num">${f(def)} mL</span>，${hrs} 小時補完 → <span class="num">${f(rH,1)} mL/hr</span></li>`:'<li>無明顯脫水，不需補水量。</li>'}
+  ${dh?`<li>脫水缺失：${wt} kg × ${dh}% = <span class="num">${f(def)} mL</span>，${hrs} 小時補完 → <span class="num">${f(rH,1)} mL/hr</span>${heart&&hrs0<24?'（心臟病：補水時間至少 24 小時，已自動調整）':''}</li>`:'<li>無明顯脫水，不需補水量。</li>'}
   ${oligo?`<li>寡尿／無尿：輸入 = 輸出。不感性流失 20 mL/kg/天 = <span class="num">${f(insH,1)} mL/hr</span>，加上一段時間尿量 <span class="num">${f(uo,1)} mL/hr</span>。每 4–6 小時依實際尿量更新。</li>`
    :`<li>維持量：<span class="num">${f(md)} mL/天</span>（${mf==='a'?(dog?'60':'40')+' mL/kg/天':mf==='b'?(dog?'132':'80')+' × BW^0.75':'30 × BW + 70'}${ped?(dog?'，幼齡 ×3':'，幼齡 ×2.5'):''}${mx!==1?`，×${mx}`:''}）→ <span class="num">${f(mH,1)} mL/hr</span></li>`}
   ${lH?`<li>持續流失：${f(loss)} mL/天 → <span class="num">${f(lH,1)} mL/hr</span></li>`:''}
@@ -343,7 +366,7 @@ function calcMain(){
   /* potassium */
   if(k!==null){
     const r=kRow(k);
-    if(!r){h+=`<div class="card"><h3>血鉀 ${k} mEq/L</h3><p>血鉀偏高，不需補鉀。手冊建議 K &gt;6.0 時考慮不含鉀的輸液（0.9% NaCl）；AAHA 2024 指出平衡等張晶體液用於高血鉀（如尿道阻塞貓）並無害處。K &gt;7 mmol/L 需進一步處理以防心臟傳導障礙。</p></div>`}
+    if(!r){h+=`<div class="card"><h3>血鉀 ${k} mEq/L</h3><p>血鉀偏高，不需補鉀。手冊建議 K &gt;6.0 時考慮不含鉀的輸液（0.9% NaCl）；AAHA 2024 指出平衡等張晶體液用於高血鉀（如尿道阻塞貓）並無害處。K &gt;7 mmol/L 需進一步處理以防心臟傳導障礙，請見「高血鉀」分頁。</p></div>`}
     else{
       const conc=(rt)=>{const lo=r.lo*wt*1000/rt,hi=Math.min(r.hi*wt*1000/rt,0.5*wt*1000/rt);return{lo,hi}};
       const now=conc(T),later=conc(T2);
@@ -409,7 +432,7 @@ function calcMain(){
   R.innerHTML=h;
 
   const sum=[`${sn} ${wt} kg｜脫水 ${dh}%${hypo?'｜低血容量':''}`,
-    hypo?`復甦：${dog?'15–20':'5–10'} mL/kg（${f((dog?15:5)*wt)}–${f((dog?20:10)*wt)} mL）緩衝等張晶體液，15–30 分鐘，每次後評估`:'',
+    hypo?(()=>{const a=heart?(dog?5:2.5):(dog?15:5),b=heart?(dog?10:5):(dog?20:10);return `復甦：${a}–${b} mL/kg（${f(a*wt)}–${f(b*wt)} mL）緩衝等張晶體液，15–30 分鐘，每次後評估${heart?'（心臟病，已排除心因性休克）':''}`})():'',
     `輸液：${ch.replace(/<[^>]+>/g,'')}`,
     `速率：${f(T,1)} mL/hr（${f(T/wt,1)} mL/kg/hr${dripTxt(T)}）= 補水 ${f(rH,1)} + ${mLabel} ${f(mH,1)} + 流失 ${f(lH,1)}`,
     dh?`${hrs} 小時後改 ${f(T2,1)} mL/hr`:'',
@@ -434,6 +457,51 @@ function calcAn(){
   ${ren?'<div class="card"><h3>腎臟病 IRIS 3–4 期</h3><p>麻醉前矯正脫水，使用支持心血管功能的麻醉方案（可行時避免 dexmedetomidine），密切監測血壓。<b>不要以過高的輸液速率矯正低血壓。</b></p></div>':''}
   <div class="card"><h3>輸液過量徵象（麻醉中）</h3><p>奔馬律或新心雜音（尤其貓）、組織與結膜水腫、腳掌腫脹、清澈鼻分泌物、肺部爆裂音、SpO<sub>2</sub> 下降、胸腔積液或腹水。出現時停止輸液（或僅維持導管通暢）；肺水腫或胸腔積液可給 furosemide 1–2 mg/kg IV（${f(wt,1)}–${f(2*wt,1)} mg）。</p>
   <p>健康的選擇性手術病患通常不需術後輸液，應儘早恢復進食飲水。短時間注射麻醉、水合正常者通常不需靜脈輸液。</p></div>`;
+}
+
+function calcHk(){
+  const dog=sp()==='dog',wt=num('wt'),k=num('hk'),ecg=$('hkecg').checked,def=$('hkdef').checked,add=$('hkadd').checked,uo=$('hkuo').checked,R=$('res_hk');
+  if(!(wt>0)){R.innerHTML='<div class="hero"><p>請先輸入體重。</p></div>';return}
+  let lvl,msg;
+  if(k===null){lvl='請輸入血鉀';msg='尚未輸入血鉀；下方劑量依體重計算，仍可先參考。'}
+  else if(k>7||ecg){lvl='需立即處置';msg=k>7?'血鉀 &gt;7 mmol/L：即使心電圖正常也一定要治療。':'心電圖已有變化：依心電圖立即處置。'}
+  else if(k>=6){lvl='需進一步評估';msg='血鉀 ≥6 mmol/L：找出原因，接上心電圖監測，視心電圖決定是否用藥。'}
+  else{lvl='輕度';msg='血鉀 &lt;6 mmol/L 通常臨床影響不大；先確認不是假性升高，並處理病因。'}
+  const urg=k!==null&&(k>7||ecg)||k===null&&ecg;
+  const lo=dog?15:5,hi=dog?20:10;
+  const rows=[
+    ['葡萄糖酸鈣 10%','0.5 mL/kg（元素鈣 5 mg/kg）',`<b>${f(0.5*wt,1)} mL</b>`,'IV，20 分鐘以上，全程監測心電圖','最快；&lt;60 分鐘','不降血鉀，只保護心臟。心搏過緩或心律不整惡化即停止'],
+    ['Terbutaline','0.01 mg/kg',`<b>${f(0.01*wt,2)} mg</b><br>= ${f(0.01*wt/0.5,2)} mL`,'IM 或緩慢 IV','20–30 分鐘；數小時','無注射劑時可用吸入型 albuterol，效果較差'],
+    ['50% 葡萄糖（單獨）','1 mL/kg',`<b>${f(wt,1)} mL</b><br>稀釋 1:4 後 ${f(wt*5,1)} mL`,'IV 推注；周邊靜脈須稀釋 1:4','—','之後接 2.5% 葡萄糖 CRI（500 mL 加 25 mL）'],
+    ['Regular insulin<br>＋50% 葡萄糖','insulin 0.5 U/kg<br>＋葡萄糖 2 g/kg（4 mL/kg）',`<b>${f(0.5*wt,1)} U</b>（${f(0.5*wt/100,2)} mL）<br>＋<b>${f(4*wt,1)} mL</b> 50% 葡萄糖`,'IV','—',`兩者要搭配給，監測血糖${add?'；<b>Addison\'s 犬對 insulin 特別敏感，可能需額外葡萄糖</b>':''}`],
+    ['碳酸氫鈉 8.4%','1–2 mEq/kg',`<b>${f(wt,1)}–${f(2*wt,1)} mL</b><br>稀釋 1:4 後 ${f(wt*5,1)}–${f(wt*10,1)} mL`,'IV，15 分鐘以上','—','高滲透壓須稀釋；可能造成代謝性鹼中毒與中樞神經矛盾性酸中毒'],
+  ];
+  R.innerHTML=`<div class="hero"><div class="k">高血鉀嚴重度${k!==null?`（K ${k} mmol/L）`:''}</div>
+  <div class="big" style="font-size:clamp(32px,5vw,46px)">${lvl}</div>
+  <p style="margin:6px 0 0;font-size:15px">${msg}</p></div>
+  ${urg?`<div class="card"><h3>建議處置順序<span class="tag">急救</span></h3><ol>
+    <li>放置 IV 導管，接上連續心電圖監測。</li>
+    <li>${def||uo?`輸液推注：LRS ${lo}–${hi} mL/kg = <span class="num">${f(lo*wt)}–${f(hi*wt)} mL</span>，15 分鐘內給予。`:'有脫水或低血容量時給予輸液復甦（LRS）。'}</li>
+    <li>葡萄糖酸鈣保護心臟（心電圖異常明顯時優先）。</li>
+    <li>同時用降鉀藥物：常見組合為葡萄糖酸鈣＋terbutaline，或 terbutaline＋葡萄糖／insulin。</li>
+    <li>儘快處理病因。${uo?'<b>尿道阻塞：先穩定高血鉀，再嘗試導尿</b>；必要時先做減壓性膀胱穿刺，恢復腎絲球過濾以排出鉀。':''}</li>
+  </ol></div>`:''}
+  <div class="card"><h3>藥物劑量（${dog?'犬':'貓'} ${wt} kg）</h3>
+  <div class="scroll"><table class="mini stack"><thead><tr><th>藥物</th><th>劑量</th><th>本病患</th><th>給法</th><th>起效／持續</th><th>備註</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h3>輸液選擇</h3><ul>
+  <li>有體液缺失就要給復甦或補充輸液。<b>首選 LRS</b>：所含的鉀（4 mEq/L）臨床上可忽略，氯較低且有緩衝作用。0.9% NaCl 是唯一不含鉀的補充液。</li>
+  <li>輸液維持可用 LRS 加 2.5% 葡萄糖：500 mL 加 25 mL 50% 葡萄糖。</li>
+  ${add?'<li><b>Addison\'s 常合併低血鈉</b>：注意輸液鈉濃度與矯正速度（見「住院輸液」分頁的血鈉區塊）。</li>':''}
+  <li>主點滴不要加 KCl；正在用針筒幫浦補鉀的，先停掉。</li></ul></div>
+  <div class="card"><h3>找出原因</h3><ul>
+  <li><b>先排除假性升高</b>：血小板增多、檢體被 EDTA 污染（會同時有嚴重低血鈣）、溶血（日本犬種較常見）。</li>
+  <li><b>尿道阻塞</b>：犬貓致命性高血鉀最常見的原因；有排尿困難病史，膀胱大而硬。</li>
+  <li><b>尿腹</b>：腹水 K ÷ 血清 K &gt;1.4 表示尿液漏入腹腔。</li>
+  <li><b>急性腎損傷（寡尿 &lt;1 mL/kg/hr 或無尿）</b>：建議放留置導尿管，準確監測尿量。</li>
+  <li><b>Addison's</b>：氮血症、尿液濃縮不良但輸液後很快改善；沒有緊迫白血球像、症狀時好時壞時要驗。基礎 cortisol &gt;2 µg/dL 可排除。</li>
+  <li><b>其他</b>：肌肉損傷（橫紋肌溶解、壓砸傷）、代謝性酸中毒、糖尿病酮酸中毒（常掩蓋全身缺鉀）、慢性體腔積液、鞭蟲感染；藥物（保鉀利尿劑、ACE 抑制劑、醛固酮受體阻斷劑）或輸液補鉀過量。</li></ul></div>
+  <div class="card"><h3>心電圖變化（隨血鉀升高）</h3><p>T 波高尖（或變深、更負）→ P 波變小變寬，最後消失（心房停止）→ QRS 變寬、異常 → 心跳變慢且不規則 → 心臟電活動停止。臨床上心電圖與血鉀數值的相關性不高，所以 K &gt;7 時即使心電圖正常也要治療。</p></div>`;
 }
 
 function calcSc(){
@@ -469,7 +537,8 @@ function calcGlu(){
   <li>麻醉中：幼齡玩賞犬或出現低血糖時，500 mL 輸液加 25 mL 50% 葡萄糖（2.5%）。</li></ul></div>`;
 }
 
-function all(){calcMain();calcAn();calcSc();calcGlu()}
+$('heart').addEventListener('change',e=>{if(e.target.checked){$('mx').value='0.5';if(+$('hrs').value<36)$('hrs').value='36'}else{$('mx').value='1';$('hrs').value='24'}});
+function all(){calcMain();calcHk();calcAn();calcSc();calcGlu()}
 document.addEventListener('input',all);document.addEventListener('change',all);
 all();
 }
