@@ -218,7 +218,7 @@ table.mini td.r{text-align:right;font-family:Inter,sans-serif}
     <fieldset><legend>含葡萄糖輸液（CRI）</legend>
       <div class="row2">
         <label class="f">輸液袋容量（mL）
-          <select id="gb"><option value="1000">1000 mL</option><option value="500">500 mL</option><option value="250">250 mL</option><option value="100">100 mL</option></select></label>
+          <input id="gb" type="number" inputmode="decimal" min="1" value="500"></label>
         <label class="f">目標濃度
           <select id="gp"><option value="1.25">1.25%</option><option value="2.5" selected>2.5%</option><option value="5">5%</option></select></label>
       </div>
@@ -452,19 +452,21 @@ function calcSc(){
 }
 
 function calcGlu(){
-  const wt=num('wt'),d=+$('gd').value,b=+$('gb').value,p=+$('gp').value,R=$('res_glu');
+  const wt=num('wt'),d=+$('gd').value,b=num('gb')||0,p=+$('gp').value,R=$('res_glu');
   if(!(wt>0)){R.innerHTML='<div class="hero"><p>請先輸入體重。</p></div>';return}
   const v=d*wt,add=b*p/50;
   R.innerHTML=`<div class="hero"><div class="k">50% 葡萄糖推注量</div>
   <div class="big n">${f(v,1)}<small>mL</small></div>
   <div class="sub"><span>${d} mL/kg（${d/2} g/kg）</span><span>稀釋 1:2–1:4 後總量 <b>${f(v*3,1)}–${f(v*5,1)}</b> mL</span><span>2–5 分鐘內給予</span></div></div>
-  <div class="card"><h3>推注後 CRI</h3><p>${b} mL 等張晶體液配成 <b>${p}%</b>：先從袋中抽出 <span class="num">${f(add,1)} mL</span>，再加入 <span class="num">${f(add,1)} mL</span> 的 50% 葡萄糖。</p>
-  <table class="mini"><tr><th>1 L 袋加入 50% 葡萄糖</th><th>最終濃度</th></tr><tr><td>25 mL</td><td>1.25%</td></tr><tr><td>50 mL</td><td>2.5%</td></tr><tr><td>100 mL</td><td>5%</td></tr></table>
+  <div class="card"><h3>推注後 CRI</h3>
+  ${b>0?`<div class="hero" style="margin:6px 0 10px"><div class="k">${f(b)} mL 等張晶體液配成 ${p}%，加入 50% 葡萄糖</div>
+  <div class="big n">${f(add,1)}<small>mL</small></div>
+  <p style="margin:6px 0 0;font-size:15px">先從袋中抽出 <b class="n">${f(add,1)} mL</b> 輸液，再加入 <b class="n">${f(add,1)} mL</b> 50% 葡萄糖，倒置混勻。</p></div>`:'<p class="bad">請輸入輸液袋容量。</p>'}
   <p>持續至病患能自行維持血糖正常。濃度 &gt;5% 建議經中心靜脈給予，以免靜脈炎。</p></div>
   <div class="card"><h3>注意事項</h3><ul>
   <li>適用於有低血糖臨床徵象（嗜睡、虛弱、運動失調、癲癇）的病患。</li>
   <li>胰島素瘤：葡萄糖可能使低血糖持續；僅在有臨床徵象時給予，使用能控制症狀的最低濃度。</li>
-  <li>麻醉中：幼齡玩賞犬或出現低血糖時，1 L 輸液加 50 mL 50% 葡萄糖（2.5%）。</li></ul></div>`;
+  <li>麻醉中：幼齡玩賞犬或出現低血糖時，500 mL 輸液加 25 mL 50% 葡萄糖（2.5%）。</li></ul></div>`;
 }
 
 function all(){calcMain();calcAn();calcSc();calcGlu()}
